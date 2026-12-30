@@ -1,0 +1,13 @@
+{
+  "productName": "Buddy Island",
+  "identifier": "app.buddyisland.desktop",
+  "build": { "frontendDist": "../ui" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      { "label": "main", "title": "Buddy Island", "width": 160, "height": 60, "transparent": true, "decorations": false, "alwaysOnTop": true, "skipTaskbar": true, "resizable": false, "maximizable": false, "minimizable": false, "shadow": false, "focus": false, "visible": false, "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required" }
+    ],
+    "security": { "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src ipc: http://ipc.localhost https://api.frankfurter.dev https://lrclib.net" }
+  },
+  "bundle": { "active": false, "icon": ["icons/icon.ico"] }
+}

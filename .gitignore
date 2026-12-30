@@ -1,0 +1,9 @@
+target/
+dist/
+app/gen/
+# Kept on this PC only
+references/
+design/
+buddy-test/
+*.zip
+.env
