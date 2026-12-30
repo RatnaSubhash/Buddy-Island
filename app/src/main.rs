@@ -21,6 +21,7 @@ mod sender;
 mod setup;
 mod speak;
 mod sys;
+mod tabs;
 mod tray;
 mod undo;
 mod voice;
@@ -175,6 +176,11 @@ fn mute(on: bool) -> Result<(), String> {
 #[tauri::command]
 fn lock_pc() -> Result<(), String> {
     pc::lock()
+}
+
+#[tauri::command]
+async fn whatsapp_there(page: String, app_first: bool) -> Result<&'static str, String> {
+    slow(move || tabs::whatsapp(&page, app_first)).await
 }
 
 #[tauri::command]
@@ -747,7 +753,7 @@ fn main() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(Asks::default())
         .manage(Taken::default())
-        .invoke_handler(tauri::generate_handler![do_radio, brightness, mute, lock_pc, do_message, do_site, do_app, do_spotify, find_videos, guess, place, frost::frost, first_run, answer, waiting, quit, undo, rules, add_rule, remove_rule, explain, save_card, screens, take_keyboard, deny_after, volume, health, music, control, copy, forget, show, taken, git, project, servers, stop_server, risk_of, run, stop_run, find_files, read_text, hide, in_screenshots, chime, set_queue, explain_error, quick, ask, open_link, messages, get_app, phone_apps, open_app, message_settings, agents, connect_agent, news, starts, voice_ready, voice_get, voice_remove, voice_start, voice_stop, speak_ready, speak_get, speak_remove, speak, speak_warm, hush, sign_in, accounts, snap, busiest, drag_files, file_notes, snip_picture, look, forget_picture, keep_picture, record_screen, can_see, get_eyes, google_in, google_on, google_out, google_news, google_stop, there, bring_files, pretend_drop])
+        .invoke_handler(tauri::generate_handler![whatsapp_there, do_radio, brightness, mute, lock_pc, do_message, do_site, do_app, do_spotify, find_videos, guess, place, frost::frost, first_run, answer, waiting, quit, undo, rules, add_rule, remove_rule, explain, save_card, screens, take_keyboard, deny_after, volume, health, music, control, copy, forget, show, taken, git, project, servers, stop_server, risk_of, run, stop_run, find_files, read_text, hide, in_screenshots, chime, set_queue, explain_error, quick, ask, open_link, messages, get_app, phone_apps, open_app, message_settings, agents, connect_agent, news, starts, voice_ready, voice_get, voice_remove, voice_start, voice_stop, speak_ready, speak_get, speak_remove, speak, speak_warm, hush, sign_in, accounts, snap, busiest, drag_files, file_notes, snip_picture, look, forget_picture, keep_picture, record_screen, can_see, get_eyes, google_in, google_on, google_out, google_news, google_stop, there, bring_files, pretend_drop])
         .setup(|app| {
             let quit = MenuItem::with_id(app, "quit", "Quit Buddy Island", true, None::<&str>)?;
             let show = MenuItem::with_id(app, "show", "Hide or bring back", true, None::<&str>)?;

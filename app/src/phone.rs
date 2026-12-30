@@ -190,6 +190,11 @@ pub fn open(name: &str, island: isize, scale: f32) -> Result<(), String> {
     with_shell(|| dock(family, link, HWND(island as _), scale))
 }
 
+/// Whether its own window is open.
+pub fn is_open(name: &str) -> bool {
+    APPS.iter().find(|a| a.0 == name).is_some_and(|a| find(a.1).is_some())
+}
+
 /// Its page in the Microsoft Store.
 pub fn get(name: &str) -> Result<(), String> {
     let (_, family, _) = APPS.iter().find(|a| a.0 == name).ok_or("Buddy doesn't know that app.")?;

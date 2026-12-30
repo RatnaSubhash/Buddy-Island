@@ -23,7 +23,7 @@ At rest it is only this: <img src="docs/working.png" height="28" alt="The restin
 **Ask**
 - It does things: "play bindaas on youtube", "open vtop.vit.ac.in on chrome", "open spotify", "search flights to Goa", or two at once: "open chrome and play bindaas". Save short names for websites, and then "open vtop" is enough.
 - Your PC: "turn on Bluetooth", "lower the brightness", "mute", "lock my PC". Turning Wi-Fi or Bluetooth off asks first.
-- WhatsApp: "message Mum saying I'll be late" opens the chat with the text in it. You read it and press send.
+- WhatsApp: "message Mum saying I'll be late" opens the chat with the text in it. You read it and press send. If WhatsApp is already open, in its app or in a tab of Chrome, Edge or Brave, Buddy uses that one.
 - It answers questions: type or talk. Answers come from ChatGPT through your own Codex sign-in, from Wikipedia with a local model, or from the local model alone.
 - Ask about a part of your screen, get notes from a PDF, Word, PowerPoint or text file, translate, or check spelling.
 

@@ -45,7 +45,7 @@ Object.assign(more, {
   async openapp(k) {
     if (opening) return; note = ''; missing = ''; choosing = ''; const via = apps[k][2] ? kit.via[k] || 'ask' : 'app';
     if (via == 'ask') { choosing = k; open = true; tab = 'phone'; subs.phone = 'Messages'; return draw(); }
-    if (via == 'web') return go('open_link', { url: apps[k][2] });
+    if (via == 'web') { if (k == 'whatsapp' && await invoke('whatsapp_there', { page: '', appFirst: false }).catch(() => '') == 'tab') return; return go('open_link', { url: apps[k][2] }); }
     if (phoneHas[k] === false) { missing = k; note = `${apps[k][2] ? apps[k][0] : 'Phone Link'} is not on this PC yet.`; return draw(); }
     opening = k; try { await invoke('open_app', { name: k }); } catch (e) { note = String(e); if (!open) shout(note, { wide: true }); } opening = ''; draw();
   },

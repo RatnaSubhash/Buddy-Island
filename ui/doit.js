@@ -147,6 +147,7 @@ else {
     },
     search: async s => `Searching ${places[s.on][0]}${await visit(inPlace(s.on, s.what), s.browser)}`,
     async site(s, mine) {
+      if (s.label == 'WhatsApp' && !s.browser) { if (await invoke('whatsapp_there', { page: '', appFirst: kit.via.whatsapp == 'app' }).catch(() => '') == 'tab') return 'WhatsApp was open already'; if (kit.via.whatsapp == 'web') { await visit(s.url, ''); return 'Opened WhatsApp'; } }
       if (s.app) try { const a = await invoke('do_app', { name: s.app, exact: true }); return `Opened ${a.name}`; } catch { }
       const how = await visit(s.url, s.browser), first = hostOf(s.url).split('.')[0]; if (!s.named && !placeOf(first) && !browserOf(first) && !s.app && !Object.values(kit.names).includes(s.url)) mine.offer = { name: first, url: s.url }; return `Opened ${s.label}${how}`;
     },
@@ -157,7 +158,9 @@ else {
     async message(s, mine) {
       const phone = Object.hasOwn(kit.people, s.name) ? kit.people[s.name] : s.pickThere ? '' : null; if (phone === null) { mine.need = s; return ''; }
       const done = phone ? `Opened your chat with ${cap(s.name)}. ${s.text ? 'Read it and press send' : 'Type your message'} there` : 'Choose the chat in WhatsApp, then press send';
-      if (kit.via.whatsapp == 'web' || !await invoke('do_message', { phone, text: s.text })) await visit(`https://web.whatsapp.com/send?${phone ? `phone=${phone}&` : ''}text=${encodeURIComponent(s.text)}`, ''); return done;
+      // Where it is open already comes first, so it never opens twice.
+      const page = `https://web.whatsapp.com/send?${phone ? `phone=${phone}&` : ''}text=${encodeURIComponent(s.text).replace(/'/g, '%27')}`, there = await invoke('whatsapp_there', { page, appFirst: kit.via.whatsapp == 'app' }).catch(() => '');
+      if (there != 'tab' && ((kit.via.whatsapp == 'web' && there != 'app') || !await invoke('do_message', { phone, text: s.text }))) await visit(page, ''); return done;
     },
     async pc(s) {
       if (s.what == 'bluetooth' || s.what == 'wifi') { await invoke('do_radio', { kind: s.what, on: s.to == 'on' }); return `${s.what == 'wifi' ? 'Wi-Fi' : 'Bluetooth'} is ${s.to}`; }
