@@ -1,8 +1,9 @@
 // Installs, updates and removes a test copy of Buddy, under its own name and with a pretend home folder.
 // node installer/build.mjs --test   then   node tests/installer.mjs <scratch folder>
 import { execFileSync, spawn, spawnSync } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path';
+const version = fs.readFileSync(import.meta.dirname + '/../Cargo.toml', 'utf8').match(/^version = "(.+)"/m)[1];
 const S = path.resolve(process.argv[2]), L = process.env.LOCALAPPDATA, dir = L + '\\BuddyIslandTest', w = ms => new Promise(r => setTimeout(r, ms));
-const setup = path.resolve(import.meta.dirname, '../dist', fs.readdirSync(import.meta.dirname + '/../dist').find(f => f.endsWith('setup-test.exe')));
+const setup = path.resolve(import.meta.dirname, '../dist', fs.readdirSync(import.meta.dirname + '/../dist').find(f => f.endsWith(version + '-setup-test.exe')));
 if (fs.existsSync(dir)) throw Error(dir + ' is left from an earlier run. Look at it and remove it first.');
 fs.rmSync(S, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); for (const d of ['home/.claude', 'home/.codex', 'data']) fs.mkdirSync(`${S}/${d}`, { recursive: true });
 const port = 9394, env = { ...process.env, BUDDY_PIPE: '-installer', BUDDY_DATA: S + '\\data', BUDDY_HOME: S + '\\home', BUDDY_MIC: S + '/none', WEBVIEW2_USER_DATA_FOLDER: S + '\\pages', WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}` };
@@ -24,12 +25,12 @@ const stop = setTimeout(() => { console.log('TIME LIMIT'); process.exit(1); }, 1
 
 is('refuses to run outside this test', spawnSync(setup, ['/S'], { env: { ...env, BUDDY_HOME: '' } }).status, 3); is('and leaves nothing', fs.existsSync(dir), false);
 /* the first time */
-is('installs', install(), 0); is('the files', files(), all); is('in the Start menu', fs.existsSync(link), true); is('in Installed apps', [reg(KEY, 'DisplayVersion'), reg(KEY, 'UninstallString')], ['1.0.0', `"${dir}\\uninstall.exe"`]);
+is('installs', install(), 0); is('the files', files(), all); is('in the Start menu', fs.existsSync(link), true); is('in Installed apps', [reg(KEY, 'DisplayVersion'), reg(KEY, 'UninstallString')], [version, `"${dir}\\uninstall.exe"`]);
 await w(1500); is('a silent first setup opens nothing', await page(1), undefined);
 /* use it a little */
 fs.writeFileSync(S + '/home/.claude/settings.json', JSON.stringify({ model: 'mine', hooks: { Stop: [{ hooks: [{ type: 'command', command: 'other.exe' }] }] } }));
 const app = spawn(dir + '\\buddy-island.exe', [], { env, stdio: 'ignore' }); let ev = await page(); is('opens', !!ev, true);
-is('says 1.0', await ev(`P.about().includes('Buddy Island 1.0')`), true);
+is('says which version', await ev(`P.about().includes('Buddy Island ${version.replace(/\.0$/, '')}')`), true);
 for (const a of ['claude', 'codex']) await ev(`invoke('connect_agent',{name:'${a}',on:true})`); await ev(`invoke('starts',{set:true}).then(()=>1,()=>0)`);
 const claude = () => fs.readFileSync(S + '/home/.claude/settings.json', 'utf8'), codex = () => fs.readFileSync(S + '/home/.codex/hooks.json', 'utf8');
 is('agents use the installed copy', [JSON.parse(claude()).hooks.PermissionRequest[0].hooks[0].command, codex().includes('BuddyIslandTest\\\\buddy-hook.exe codex')], [dir + '\\buddy-hook.exe', true]);

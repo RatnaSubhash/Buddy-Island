@@ -95,7 +95,7 @@ pub fn start(link: &str) -> Result<(), String> {
 }
 
 /// The package an open window belongs to. Older kinds of apps sit in a frame of Windows' own, which knows the name.
-fn package(window: HWND) -> Option<String> {
+pub fn package(window: HWND) -> Option<String> {
     unsafe {
         let mut pid = 0;
         GetWindowThreadProcessId(window, Some(&mut pid));
@@ -112,7 +112,8 @@ fn package(window: HWND) -> Option<String> {
     }
 }
 
-fn find(family: &str) -> Option<HWND> {
+/// Every window the user can see.
+pub fn windows() -> Vec<HWND> {
     unsafe extern "system" fn each(window: HWND, all: LPARAM) -> BOOL {
         unsafe {
             let (mut cloaked, mut r) = (0u32, RECT::default());
@@ -127,7 +128,11 @@ fn find(family: &str) -> Option<HWND> {
     unsafe {
         let _ = EnumWindows(Some(each), LPARAM(&raw mut all as isize));
     }
-    all.into_iter().find(|w| package(*w).is_some_and(|id| id.split('!').next() == Some(family)))
+    all
+}
+
+fn find(family: &str) -> Option<HWND> {
+    windows().into_iter().find(|w| package(*w).is_some_and(|id| id.split('!').next() == Some(family)))
 }
 
 /// Under the island: (left, top, width, height) in the free part of the screen.
@@ -192,7 +197,7 @@ pub fn get(name: &str) -> Result<(), String> {
 }
 
 /// The shell wants its thread prepared.
-fn with_shell<T>(job: impl FnOnce() -> T) -> T {
+pub fn with_shell<T>(job: impl FnOnce() -> T) -> T {
     let ready = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }.is_ok();
     let done = job();
     if ready {

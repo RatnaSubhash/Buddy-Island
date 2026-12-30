@@ -34,7 +34,7 @@ const N = { music: 'Music', notes: 'To do', system: 'PC health', dev: 'Tests', a
 const opens = { music: 'music', notes: 'today', system: 'tools', dev: 'dev', agents: 'agents', focus: 'focus', clock: 'focus', buddy: 'agents' };
 const look = { black: 'Pure black', glow: 'Medium', size: 'Small', rest: 'Buddy and time', form: 'Attached', where: 'Centre', sound: 'On', opens: 'On click', screen: 'Main', deny: 'Off', clear: '2 min', capture: 'Leave out', errors: 'On', calls: 'On', away: 'On', ask: 'Online', speak: 'When I talk', deep: 'Deep' };
 /* everything the everyday tools remember */
-const kit = { notes: [], tasks: [], snips: [], files: [], zones: ['UTC'], remind: {}, wrap: {}, events: [], folder: '', env: {}, tests: {}, result: null, lyrics: false, off: {}, letters: false, lang: '', guard: true, sites: ['YouTube', 'Instagram', 'Reddit', 'X', 'Facebook', 'Netflix', 'TikTok', 'Twitch', 'Discord', 'Steam'], onCall: false, heard: {}, queue: [], hold: false, mode: '', before: null };
+const kit = { notes: [], tasks: [], snips: [], files: [], zones: ['UTC'], remind: {}, wrap: {}, events: [], folder: '', env: {}, tests: {}, result: null, lyrics: false, off: {}, letters: false, lang: '', guard: true, sites: ['YouTube', 'Instagram', 'Reddit', 'X', 'Facebook', 'Netflix', 'TikTok', 'Twitch', 'Discord', 'Steam'], onCall: false, heard: {}, queue: [], hold: false, mode: '', before: null, names: {}, people: {} };
 let flash = null;
 
 let open = false, win = false, tab = 'home', ag = 'all', page = 'buddy', feel = 'rest', edit = false, old = {};
@@ -177,9 +177,9 @@ const P = {
   keys: () => '<h1>Shortcuts</h1>' + [['B', 'Open or fold in', 'home'], ['H', 'Hide completely, or bring back', 'hide'], ['A', 'Agents', 'agents'], ['N', 'Quick note or task', 'capture'], ['M', 'Music', 'music'], ['S', 'Shelf', 'shelf'], ['F', 'Focus', 'focus'], ['V', 'Hold and talk. A quick tap opens Ask', 'ask'], ['T', 'Tools', 'tools'], ['D', 'Dev', 'dev'], ['Left', 'Window to the left, again for other widths', 'left'], ['Right', 'Window to the right', 'right'], ['Up', 'Window over the whole screen', 'full'], ['Down', 'Window in the middle', 'centre']].map(([k, n, id]) => opt(n, takenKeys.includes(id) ? 'Another app already uses this one' : 'From any app', `<kbd>Ctrl + Alt + ${k}</kbd>`)).join(''),
   rules: () => '<h1>Always allowed</h1>' + (rules.length ? rules.map((r, i) => opt(safe(r.command), safe(r.folder), `<button class="b" data-unrule="${i}">Remove</button>`)).join('') : '<p class="sub">Nothing yet. After you allow the same command 3 times in one project, Buddy offers to stop asking. High-risk commands always ask.</p>'),
   agents: () => linkPage(),
-  voice: () => voicePage(),
+  voice: () => voicePage() + namesList(),
   helps: () => helpPage(),
-  about: () => '<h1>About</h1>' + opt('Buddy Island 1.0', 'Free, with no account. Questions on the Ask page, currency rates, lyrics, downloads, and Google if you connect it use the internet. Nothing else does.', '') + opt('Quit', 'Agents go back to asking in their own window', quitButton()),
+  about: () => '<h1>About</h1>' + opt('Buddy Island 1.1', 'Free, with no account. Questions on the Ask page, currency rates, lyrics, finding a song on YouTube, downloads, and Google if you connect it use the internet. Nothing else does.', '') + opt('Quit', 'Agents go back to asking in their own window', quitButton()),
 };
 function settings() {
   $('#nav').innerHTML = `<p>${buddy('rest', 34)}Buddy Island</p>${[['buddy', 'Your Buddy'], ['island', 'Island'], ['look', 'Look'], ['moments', 'Moments'], ['widgets', 'Your widgets'], ['alerts', 'Alerts'], ['google', 'Google'], ['agents', 'Agents'], ['voice', 'Voice'], ['helps', 'Help'], ['safety', 'Safety'], ['rules', 'Always allowed'], ['keys', 'Shortcuts'], ['about', 'About']].map(([k, n]) => `<button data-page="${k}" aria-pressed="${page == k}">${n}</button>`).join('')}<button data-do="settings" style="margin-top:auto">Close</button>`;

@@ -41,6 +41,10 @@ pub fn volume(set: Option<f32>) -> Result<f32> {
     }
 }
 
+pub fn mute(on: bool) -> Result<()> {
+    unsafe { speaker()?.SetMute(on, std::ptr::null()) }
+}
+
 pub fn health() -> Value {
     static LAST: Mutex<(u64, u64)> = Mutex::new((0, 0));
     let n = |t: FILETIME| (u64::from(t.dwHighDateTime) << 32) | u64::from(t.dwLowDateTime);

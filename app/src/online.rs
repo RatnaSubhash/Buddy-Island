@@ -106,7 +106,7 @@ fn wikipedia(text: &str) -> Option<(String, Vec<Value>)> {
     }
     let search: String = text.chars().take(200).collect();
     let mut curl = get::system("curl.exe");
-    curl.args(["-s", "-f", "-G", "--proto", "=https", "--max-time", "12", "-A", "BuddyIsland/0.1"]);
+    curl.args(["-s", "-f", "-G", "--proto", "=https", "--max-time", "12", "-A", "BuddyIsland/1.1"]);
     for (name, value) in [("action", "query"), ("format", "json"), ("generator", "search"), ("gsrlimit", "4"), ("prop", "extracts|info"), ("inprop", "url"), ("exintro", "1"), ("explaintext", "1"), ("exlimit", "4"), ("gsrsearch", &search)] {
         curl.arg("--data-urlencode").arg(format!("{name}={value}"));
     }

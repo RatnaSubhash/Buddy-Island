@@ -1,0 +1,58 @@
+// Ask does things: play, open, search, saved names, several steps, and a suggestion for unclear words.
+// Nothing really opens: the test copy writes down what it would have opened. A pretend YouTube and model answer.
+// node tests/doit.mjs <scratch folder>
+import fs from 'node:fs'; import http from 'node:http'; import { start, w } from './app.mjs';
+const S = process.argv[2], tube = []; let empty = false, guess = { do: 'play', what: 'bindaas' };
+const server = http.createServer((q, r) => {
+  const u = new URL(q.url, 'http://x');
+  if (u.pathname == '/results') { tube.push(u.searchParams.get('search_query')); const v = (id, title, by) => ({ videoRenderer: { videoId: id, title: { runs: [{ text: title }] }, ownerText: { runs: [{ text: by }] }, lengthText: { simpleText: '4:11' } } }); return r.end(empty ? 'sorry' : `<script>var ytInitialData = ${JSON.stringify({ a: [v('AAAAAAAAAAA', 'Bindaas <b>Video</b> Song | A Film | A Very Long List of Names', 'Example Music'), v('BBBBBBBBBBB', 'Bindaas - Lyric Video', 'Example Music'), v('CCCCCCCCCCC', 'Bindaas, a cover by somebody with a name that goes on and on and on', 'Somebody Else Entirely')] })};</script>`); }
+  r.setHeader('content-type', 'application/json'); if (u.pathname == '/api/tags') return r.end(JSON.stringify({ models: [{ name: 'words:1b' }] }));
+  if (guess == 'down') { r.statusCode = 500; return r.end('{}'); }
+  setTimeout(() => r.end(JSON.stringify({ message: { content: q.method == 'POST' && guess ? JSON.stringify(guess) : 'An answer.' } })), 250);
+}); await new Promise(r => server.listen(0, '127.0.0.1', r)); const base = 'http://127.0.0.1:' + server.address().port;
+const { D, ev, until, shot, is, click, text, type, go, fits, end } = await start(S, 'doit', 9396, { BUDDY_YOUTUBE: base, BUDDY_OLLAMA: base });
+const did = () => { try { const t = fs.readFileSync(D + '/did.txt', 'utf8').trim().split('\n'); fs.rmSync(D + '/did.txt'); return t.map(x => x.trim()); } catch { return []; } };
+const tell = async (t, wait = `said?.kind=='did'&&!said.guessing&&said.steps.every(s=>s.at=='ok')`) => { await ev(`said=null;note='';0`); await go('ask', '', 200); await type('say', t); const y = await until(`!!(${wait})`); await w(150); return y; };
+await ev(`look.ask='This PC';0`);
+/* play */
+is('plays', await tell('play bindaas on youtuube'), true); is('asked YouTube', tube, ['bindaas']); is('the first one', did(), ['https://www.youtube.com/watch?v=AAAAAAAAAAA']); is('says which', await text('.step'), 'Playing Bindaas <b>Video</b> Song'); await w(500); await shot('play'); await fits('play');
+await click('[data-x=notthis]'); await w(500); await shot('others'); await fits('others'); is('the others fit without scrolling', await ev(`(()=>{const p=document.querySelector('.did');return p.scrollHeight-p.clientHeight<2})()`), true); await click('[data-x=playother][data-i="1"]'); await until(`said.now==1`); await w(200); is('another one', [did(), await text('.step')], [['https://www.youtube.com/watch?v=BBBBBBBBBBB'], 'Playing Bindaas - Lyric Video']);
+empty = true; await tell('play something new'); is('YouTube can\'t be read: its search opens', [did(), await text('.step')], [['https://www.youtube.com/results?search_query=something%20new'], 'Opened YouTube\u2019s search for something new']); empty = false;
+await tell('play bindaas on spotify'); is('Spotify', [did(), await text('.step')], [['spotify:search:bindaas'], 'Found bindaas on Spotify. Press play there']);
+/* open */
+await tell('open vtop.vit.ac.in on chrome'); is('a website in Chrome', [did(), await text('.step')], [['https://vtop.vit.ac.in chrome'], 'Opened vtop.vit.ac.in in Chrome']); await w(500); await shot('site'); await fits('site');
+await click('[data-x=callit]'); is('saves the short name', await ev('kit.names'), { vtop: 'https://vtop.vit.ac.in' }); await tell('open vtop'); is('and uses it', did(), ['https://vtop.vit.ac.in']);
+await tell('open vtop in firefox'); is('a browser that is missing', [did(), await text('.step')], [['https://vtop.vit.ac.in firefox'], 'Opened vtop. Firefox isn\u2019t installed, so it is in your usual browser']);
+await tell('launch vs code'); is('by its short name', did(), ['app Visual Studio Code']);
+await tell('launch visual studio code'); is('an app', did(), ['app Visual Studio Code']); await tell('open spotify'); is('the app before the website', did(), ['app Spotify']); await tell('open youtube'); is('the website when there is no app', did(), ['https://www.youtube.com']); await tell('open calculator'); is('open already', [did(), await text('.step')], [['app Calculator'], 'Calculator was open already']);
+await tell('open paint shop', `said?.failed`); is('missing app', await text('.step'), 'There is no app called paint shop on this PC'); await w(500); await shot('missing'); await fits('missing'); await click('[data-x=searchinstead]'); await until(`said.steps[0].at=='ok'&&!said.failed`); is('search for it instead', did(), ['https://www.google.com/search?q=paint%20shop']);
+/* search, steps and names */
+await tell('search flights to Goa & back on google'); is('searches, safely written', did(), ['https://www.google.com/search?q=flights%20to%20Goa%20%26%20back']);
+await tell('open chrome, play bindaas and set volume to 30'); is('three steps in order, in that browser', [did(), await ev('said.steps.map(s=>s.say)'), await ev('level')], [['app Google Chrome', 'https://www.youtube.com/watch?v=AAAAAAAAAAA chrome'], ['Opened Google Chrome', 'Playing Bindaas <b>Video</b> Song in Chrome', 'Volume 30%'], 30]); await w(500); await shot('steps'); await fits('steps');
+await tell('open paint shop and play bindaas', `said?.failed`); await w(300); is('stops at the step that fails', [did(), await ev('said.steps.map(s=>s.at)')], [[], ['bad', 'wait']]);
+await ev(`win=true;open=false;page='voice';draw(1)`); await w(500); is('names in Settings', await text('#set'), /vtop[^]*vtop\.vit\.ac\.in/); await click('[data-x=dropname]'); is('removed there', await ev('kit.names'), {}); await tell('save vtop.vit.ac.in as vtop'); is('saved by saying so', await ev('kit.names.vtop'), 'https://vtop.vit.ac.in'); await tell('forget vtop'); is('forgotten', await ev('kit.names'), {});
+/* unclear words */
+await tell('i feel like hearing bindaas right now', 'said?.mean'); is('suggests, and does nothing yet', [did(), await text('.did')], [[], 'Did you mean this?\n\nPlay bindaas on YouTube']); await w(500); await shot('mean'); await fits('mean'); await click('[data-x=yesmean]'); await until(`said.steps[0].at=='ok'`); is('does it after a click', did(), ['https://www.youtube.com/watch?v=AAAAAAAAAAA']);
+await tell('i feel like hearing bindaas right now', 'said?.mean'); await click('[data-x=askinstead]'); await until('!!said.answer'); is('or answers', [did(), await ev('said.kind')], [[], 'said']);
+guess = { do: 'open', what: 'file:///c:/windows/notepad.exe' }; await tell('some music would be nice', 'said?.answer'); is('an odd suggestion is dropped', [did(), await ev('said.kind')], [[], 'said']); guess = null;
+await tell('What is an open source app?', 'said?.answer'); is('a question stays a question', [did(), await ev('said.kind')], [[], 'said']); is('other wishes work as before', await ev(`take('add a task to buy milk',false);[said.done,kit.tasks[0].text]`), ['Task added: buy milk', 'buy milk']);
+guess = 'down'; await tell('What is a black hole?', 'said?.answer&&!busy'); is('no AI: a way on', await text('.acts.one'), /Search Google/); await click('[data-x=googleit]'); await until(`!!said?.steps?.every(s=>s.at=='ok')`); is('opens the search', did(), ['https://www.google.com/search?q=What%20is%20a%20black%20hole%3F']); guess = null;
+/* the PC */
+await tell('turn on bluetooth'); is('Bluetooth on', [did(), await text('.step')], [['bluetooth true'], 'Bluetooth is on']);
+await tell('turn off the wi-fi', 'said?.mean'); is('off asks first', [did(), await text('.did')], [[], 'You will be offline until it is on again.\n\nTurn off Wi-Fi']); await w(500); await shot('off'); await fits('off'); await click('[data-x=yesmean]'); await until(`said.steps[0].at=='ok'`); is('and then does it', did(), ['wifi false']);
+await tell('lower the brightness'); is('darker', [did(), await text('.step')], [['brightness 40'], 'Brightness 40%']); await tell('set the brightness to 0'); is('never black', await text('.step'), 'Brightness 5%'); did();
+await tell('mute'); is('mute', did(), ['mute true']); await tell('unmute'); is('unmute', did(), ['mute false']); await tell('lock my pc'); is('lock', did(), ['lock']); await tell('set the volume to 40'); await tell('turn the volume down'); is('softer', await text('.step'), 'Volume 30%');
+/* WhatsApp */
+await tell('message mum saying I am late & hungry, ok?', '!!said?.need'); is('asks for the number once', [did(), await text('.step')], [[], 'WhatsApp to Mum: I am late & hungry, ok?']); await w(500); await shot('number'); await fits('number');
+await type('say', '020 7946 0000'); await w(300); is('needs the country', [did(), await ev('note')], [[], 'Add the country code, like +44 or +91.']); await type('say', '+44 7700 900123'); await until(`!said.need&&said.steps.every(s=>s.at=='ok')`); await w(200);
+is('the chat with the text, not sent', [did(), await text('.step')], [['whatsapp://send?phone=447700900123&text=I%20am%20late%20%26%20hungry%2C%20ok%3F'], 'Opened your chat with Mum. Read it and press send there']); await w(400); await shot('message'); await fits('message');
+await tell('tell mum I left'); is('known from now on', did(), ['whatsapp://send?phone=447700900123&text=I%20left']); await ev(`kit.via.whatsapp='web';0`); await tell('message mum hi'); is('in the browser if you chose that', did(), ['https://web.whatsapp.com/send?phone=447700900123&text=hi']); await ev(`delete kit.via.whatsapp;0`);
+await tell('message Ravi on whatsapp saying hello', '!!said?.need'); await click('[data-x=pickthere]'); await until(`said.steps[0].at=='ok'`); is('or choose there', did(), ['whatsapp://send?text=hello']);
+await ev(`win=true;open=false;page='voice';draw(1)`); await w(500); is('people in Settings', await text('#set'), /Things you can say[^]*Mum[^]*\+447700900123/); await shot('settings'); await tell('forget mum'); is('forgotten too', await ev('kit.people'), {}); await tell('save dad as +44 7700 900456'); is('saved by saying so', await ev('kit.people'), { dad: '447700900456' });
+is('no odd numbers', await ev(`Promise.all(['12','1234567&x=1','abc1234567'].map(phone=>invoke('do_message',{phone,text:'x'}).then(()=>'opened',()=>'no')))`), ['no', 'no', 'no']);
+/* folded in, by voice */
+await ev(`said=null;open=false;flash=null;draw(1);take('Play Bindaas.',true)`); await until(`!!flash?.btn`); is('the small island says it, with a way out', [did(), await ev('open'), await ev('flash.text'), await ev('flash.btn[0]')], [['https://www.youtube.com/watch?v=AAAAAAAAAAA'], false, 'Playing Bindaas <b>Video</b> Song', 'Not this one']); await w(700); await shot('folded');
+is('it is on the island', await text('.shell'), /Playing Bindaas[^]*Not this one/); await ev(`act.notthis();draw(1)`); await w(700); is('and shows the others', await ev(`document.querySelectorAll('.other').length`), 2);
+await ev(`look.size='Mini'`); await tell('open chrome, play bindaas and set volume to 30'); await w(500); await shot('mini'); await fits('mini');
+is('the page can\'t open anything else', await ev(`Promise.all(['calc','file:///c:/x','http://a.org','https://a.org/" --x'].map(url=>invoke('do_site',{url,browser:'chrome'}).then(()=>'opened',()=>'no')))`), ['no', 'no', 'no', 'no']); is('nothing slipped through', did().filter(x => !/^(app |https:\/\/www\.youtube)/.test(x)), []);
+server.close(); process.exit(end());

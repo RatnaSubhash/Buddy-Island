@@ -1,4 +1,5 @@
 #![windows_subsystem = "windows"]
+mod acts;
 mod ai;
 mod around;
 mod chime;
@@ -11,6 +12,7 @@ mod frost;
 mod get;
 mod google;
 mod online;
+mod pc;
 mod phone;
 mod pipe;
 mod queue;
@@ -153,6 +155,56 @@ async fn explain_error(text: String) -> Result<String, String> {
 #[tauri::command]
 async fn ask(text: String, online: bool, before: Vec<(String, String)>) -> Result<Value, String> {
     slow(move || online::ask(&text, online, &before)).await
+}
+
+#[tauri::command]
+async fn do_radio(kind: String, on: bool) -> Result<(), String> {
+    slow(move || pc::radio(&kind, on)).await
+}
+
+#[tauri::command]
+async fn brightness(set: Option<i32>) -> Result<u8, String> {
+    slow(move || pc::brightness(set)).await
+}
+
+#[tauri::command]
+fn mute(on: bool) -> Result<(), String> {
+    if acts::tried(&format!("mute {on}")) { Ok(()) } else { sys::mute(on).map_err(|e| e.message()) }
+}
+
+#[tauri::command]
+fn lock_pc() -> Result<(), String> {
+    pc::lock()
+}
+
+#[tauri::command]
+async fn do_message(phone: String, text: String) -> Result<bool, String> {
+    slow(move || acts::message(&phone, &text)).await
+}
+
+#[tauri::command]
+async fn do_site(url: String, browser: String) -> Result<bool, String> {
+    slow(move || acts::site(&url, &browser)).await
+}
+
+#[tauri::command]
+async fn do_app(name: String, exact: bool) -> Result<Value, String> {
+    slow(move || acts::app(&name, exact)).await
+}
+
+#[tauri::command]
+async fn do_spotify(query: String) -> Result<bool, String> {
+    slow(move || acts::spotify(&query)).await
+}
+
+#[tauri::command]
+async fn find_videos(query: String) -> Result<Vec<Value>, String> {
+    slow(move || Ok(acts::find(&query))).await
+}
+
+#[tauri::command]
+async fn guess(text: String) -> Result<Value, String> {
+    slow(move || ai::guess(&text)).await
 }
 
 /// Only web pages; anything else could start a program.
@@ -695,7 +747,7 @@ fn main() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(Asks::default())
         .manage(Taken::default())
-        .invoke_handler(tauri::generate_handler![place, frost::frost, first_run, answer, waiting, quit, undo, rules, add_rule, remove_rule, explain, save_card, screens, take_keyboard, deny_after, volume, health, music, control, copy, forget, show, taken, git, project, servers, stop_server, risk_of, run, stop_run, find_files, read_text, hide, in_screenshots, chime, set_queue, explain_error, quick, ask, open_link, messages, get_app, phone_apps, open_app, message_settings, agents, connect_agent, news, starts, voice_ready, voice_get, voice_remove, voice_start, voice_stop, speak_ready, speak_get, speak_remove, speak, speak_warm, hush, sign_in, accounts, snap, busiest, drag_files, file_notes, snip_picture, look, forget_picture, keep_picture, record_screen, can_see, get_eyes, google_in, google_on, google_out, google_news, google_stop, there, bring_files, pretend_drop])
+        .invoke_handler(tauri::generate_handler![do_radio, brightness, mute, lock_pc, do_message, do_site, do_app, do_spotify, find_videos, guess, place, frost::frost, first_run, answer, waiting, quit, undo, rules, add_rule, remove_rule, explain, save_card, screens, take_keyboard, deny_after, volume, health, music, control, copy, forget, show, taken, git, project, servers, stop_server, risk_of, run, stop_run, find_files, read_text, hide, in_screenshots, chime, set_queue, explain_error, quick, ask, open_link, messages, get_app, phone_apps, open_app, message_settings, agents, connect_agent, news, starts, voice_ready, voice_get, voice_remove, voice_start, voice_stop, speak_ready, speak_get, speak_remove, speak, speak_warm, hush, sign_in, accounts, snap, busiest, drag_files, file_notes, snip_picture, look, forget_picture, keep_picture, record_screen, can_see, get_eyes, google_in, google_on, google_out, google_news, google_stop, there, bring_files, pretend_drop])
         .setup(|app| {
             let quit = MenuItem::with_id(app, "quit", "Quit Buddy Island", true, None::<&str>)?;
             let show = MenuItem::with_id(app, "show", "Hide or bring back", true, None::<&str>)?;

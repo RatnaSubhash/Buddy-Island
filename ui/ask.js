@@ -44,9 +44,11 @@ const line = (s, text) => { kit.queue.push({ id: Date.now(), session: s.session,
 
 /** `byVoice` words came from the microphone; when they are done the island stays closed. */
 function take(text, byVoice) {
+  if (carry(text, byVoice)) return;
   const was = [open, tab], done = obey(text);
   if (done && byVoice) speak(done);
   if (done) { said = { text, done }; if (open && tab == was[1] && byVoice && tab != 'ask') { said = null; } if (!open || tab != 'ask') shout(done, { mood: 'done', wide: true, act: byVoice ? 'read' : undefined }); }
+  else if (!busy && wonder(text, byVoice)) return;
   else if (busy) { note = 'Still on the last question. Ask again in a moment.'; if (byVoice) shout('Still on your last question'); else { typed = text; if ($('#say')) $('#say').value = text; } }
   else { said = { text, kind: 'said', aloud: byVoice }; if (open && tab != 'ask' && tab != was[1]) return; open = true; tab = 'ask'; think('ask'); }
   draw(!was[0] || was[1] != tab);
@@ -115,16 +117,16 @@ V.ask = () => {
   const box = `<div class="saybox"><textarea id="say" rows="1" maxlength="12000" placeholder="${safe(hint)}" aria-label="${safe(hint)}" spellcheck="false">${safe(typed)}</textarea>${talkButton}<button class="ico go" data-x="send" aria-label="Send" title="Send">${ico('M12 19V5M6 11l6-6 6 6', 17)}</button></div>`;
   const answered = s && !s.thinking && !s.choose && s.answer, quickRow = Object.entries(quicks).map(([k, n]) => `<button class="b tiny" data-x="quick" data-i="${k}" ${busy ? 'disabled' : ''}>${n}</button>`).join('');
   const give = chat ? small(`${answered ? 'Give it to' : 'Next for'} ${agent(chat)}`, 'giveit', 0) : '';
-  const own = calm || s.thinking || s.choose ? '' : picture ? (answered && s.ai ? small('Copy answer', 'copyanswer', 0) : '')
-    : answered ? (s.ai ? (speaking ? small('Stop talking', 'hush', 0) : '') + small('Copy', 'copyanswer', 0) + (['said', 'file'].includes(s.kind) ? small('Keep as note', 'asnote', 0) : '') + (s.kind == 'said' ? small('New topic', 'newtopic', 0) : small('Clear', 'dropsaid', 0)) : small('Try again', s.kind == 'file' ? 'notesagain' : 'askai', 0) + small('Clear', 'dropsaid', 0)) + (s.ai && s.kind != 'file' ? give : '')
+  const own = calm || s.thinking || s.choose ? '' : s.kind == 'did' ? didRow(s) : picture ? (answered && s.ai ? small('Copy answer', 'copyanswer', 0) : '')
+    : answered ? (s.ai ? (speaking ? small('Stop talking', 'hush', 0) : '') + small('Copy', 'copyanswer', 0) + (['said', 'file'].includes(s.kind) ? small('Keep as note', 'asnote', 0) : '') + (s.kind == 'said' ? small('New topic', 'newtopic', 0) : small('Clear', 'dropsaid', 0)) : small('Try again', s.kind == 'file' ? 'notesagain' : 'askai', 0) + (s.kind == 'said' ? small('Search Google', 'googleit', 0) : '') + small('Clear', 'dropsaid', 0)) + (s.ai && s.kind != 'file' ? give : '')
     : s.kind == 'text' ? small('Forget this text', 'dropsaid', 0) : s.done ? small('Clear', 'dropsaid', 0) : `<button class="b tiny main" data-x="askai">Ask</button>${small('Note', 'asnote', 0)}${small('Task', 'astask', 0)}${small('Copy', 'copysaid', 0)}${give}`;
-  const row = `<div class="acts one ${own ? '' : 'mid'}">${own}${picture ? small('Save picture', 'saveshot', 0) + small('Another', 'askscreen', 0) + small('Forget it', 'dropsaid', 0) : ['said', 'file'].includes(s?.kind) && own ? '' : quickRow + (s ? '' : `<button class="b tiny" data-x="askscreen" ${busy ? 'disabled' : ''}>My screen</button>`)}</div>`;
+  const row = `<div class="acts one ${own ? '' : 'mid'}">${own}${picture ? small('Save picture', 'saveshot', 0) + small('Another', 'askscreen', 0) + small('Forget it', 'dropsaid', 0) : ['said', 'file', 'did'].includes(s?.kind) && (own || s.guessing) ? '' : quickRow + (s ? '' : `<button class="b tiny" data-x="askscreen" ${busy ? 'disabled' : ''}>My screen</button>`)}</div>`;
   const voice = getting != null ? `<div class="get"><span class="sub">Getting voice, ${getting}%</span><div class="bar"><i style="width:${getting}%"></i></div></div>` : offerVoice && !canTalk ? `<div class="row fit"><span class="sub">Talk instead of typing. Free, 70 MB, stays on this PC.</span>${small('Get voice', 'getvoice', 0)}</div>` : '';
   const face = `<button data-x="pet" aria-label="Pet ${safe(me.name)}">${buddy(talking ? 'work' : mood(), 70)}</button>`, said2 = note ? `<p class="sub">${safe(note)}</p>` : '';
   const text = s && ['error', 'text', 'quick'].includes(s.kind);
   const mid = talking ? `<div class="hello">${face}<h1 class="ttl">${talking == 'on' ? 'Listening' : 'Working out the words'}</h1></div>`
     : !s ? `<div class="hello">${face}${voice || said2 || `<div class="row fit"><span class="sub">${look.ask == 'Online' ? 'Uses the web, or this PC when offline' : 'Only the AI on this PC answers'}</span>${pick('ask', ['Online', 'This PC'])}</div>`}</div>`
-    : (picture ? pictureView(s) : s.kind == 'file' ? fileView(s) : `<div class="tile ai scroll">${text ? `<code class="path mut">${safe(s.text.trim().split('\n').filter(l => l.trim()).slice(0, 2).join('  '))}</code>${s.q ? `<strong>${safe(s.q)}</strong>` : ''}` : `<strong>${safe(s.text)}</strong>`}`
+    : (picture ? pictureView(s) : s.kind == 'file' ? fileView(s) : s.kind == 'did' ? didView(s) : `<div class="tile ai scroll">${text ? `<code class="path mut">${safe(s.text.trim().split('\n').filter(l => l.trim()).slice(0, 2).join('  '))}</code>${s.q ? `<strong>${safe(s.q)}</strong>` : ''}` : `<strong>${safe(s.text)}</strong>`}`
       + (s.kind == 'quick' && answered && s.ai ? `<p class="sub">${doing4[s.name]}${s.name == 'translate' ? ', into ' + kit.lang : ''}</p>` : '')
       + (s.choose ? `<h2>Into which language?</h2>${tongueRow()}` : s.done ? `<p class="sub">${safe(s.done)}</p>` : s.thinking ? `<p class="sub">${s.kind == 'said' && look.ask == 'Online' && navigator.onLine ? 'Looking it up. This can take half a minute.' : 'The AI on this PC is thinking. The first time takes longer.'}</p>`
       : s.answer ? `<p class="said">${safe(s.answer)}</p>${s.ai ? `<span>${from[s.by]} It can be wrong.</span>` : ''}${s.links?.length ? `<div class="acts">${s.links.map((l, i) => `<button class="b tiny link" data-x="golink" data-i="${i}" title="${safe(l.url)}">${safe(l.title)}</button>`).join('')}</div>` : ''}${s.kind == 'quick' && s.name == 'translate' ? tongueRow() : ''}` : '') + '</div>') + voice + said2;

@@ -105,6 +105,39 @@ pub fn ask(text: &str) -> Result<String, String> {
     )
 }
 
+const GUESS: &str = r#"You sort what the user says to a small helper on their PC. Reply with one JSON object.
+play: they ask to hear a song or watch a video NOW. open: they ask to open an app or a website NOW. search: they ask to look something up on the web NOW.
+none: everything else. A remark, an opinion, a story, something about the past, or a question is always none.
+"what" is only the name of the song, app, website or thing, in the user's own words. For none it is empty.
+Examples:
+"let me hear some jazz" {"do":"play","what":"jazz"}
+"that song was great last night" {"do":"none","what":""}
+"i need my mail website up" {"do":"open","what":"mail"}
+"i like this app a lot" {"do":"none","what":""}
+"i love old rock songs" {"do":"none","what":""}
+"the video was too long" {"do":"none","what":""}"#;
+
+/// What an unclear wish probably means. The answer has to fit this form, and the user still has to agree to it.
+pub fn guess(text: &str) -> Result<Value, String> {
+    let body = json!({
+        "model": model()?, "stream": false, "keep_alive": "3m",
+        "options": {"temperature": 0, "num_ctx": 2048, "num_predict": 60},
+        "format": {"type": "object", "properties": {"do": {"enum": ["play", "open", "search", "none"]}, "what": {"type": "string"}}, "required": ["do", "what"]},
+        "messages": [
+            {"role": "system", "content": GUESS},
+            {"role": "user", "content": text.chars().take(200).collect::<String>()},
+        ],
+    });
+    let mut answer = ureq::post(format!("{}/api/chat", host())).config().timeout_global(Some(Duration::from_secs(40))).build().send_json(&body).map_err(|e| e.to_string())?;
+    let answer: Value = answer.body_mut().read_json().map_err(|e| e.to_string())?;
+    let got: Value = serde_json::from_str(answer["message"]["content"].as_str().unwrap_or("")).map_err(|e| e.to_string())?;
+    let (act, what) = (got["do"].as_str().unwrap_or(""), got["what"].as_str().unwrap_or("").trim());
+    if !["play", "open", "search"].contains(&act) || what.is_empty() || what.chars().count() > 100 || what.contains(char::is_control) {
+        return Ok(json!({}));
+    }
+    Ok(json!({"do": act, "what": what}))
+}
+
 /// Answers from pages Buddy found on the web.
 pub fn from_pages(text: &str, pages: &str) -> Result<String, String> {
     chat(
